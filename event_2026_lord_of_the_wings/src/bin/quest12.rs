@@ -11,9 +11,22 @@ fn main() {
     let matrix = parse(file);
     let part2 = solve(matrix);
     println!("Part 2: {}", part2);
+
+    let file = read_to_string("input/quest12/input3.txt").unwrap();
+    let matrix = parse(file);
+    let part3 = solve(matrix);
+    println!("Part 3: {}", part3);
 }
 
-fn solve(matrix: HashMap<(usize, usize), char>) -> i32 {
+#[derive(PartialEq, Copy, Clone)]
+enum Spell {
+    BottomY(i32),
+    TopY(i32),
+    RightX(i32),
+    LeftX(i32),
+}
+
+fn solve(matrix: HashMap<(usize, usize), char>) -> usize {
     let max_y = matrix.iter()
         .map(|line| line.0.1)
         .max()
@@ -27,7 +40,7 @@ fn solve(matrix: HashMap<(usize, usize), char>) -> i32 {
     let mut visited = HashSet::new();
 
     for y in 0..=max_y {
-        for x in 0..max_x {
+        for x in 0..=max_x {
             if matrix[&(x, y)] != '#' {
                 continue;
             }
@@ -68,77 +81,79 @@ fn solve(matrix: HashMap<(usize, usize), char>) -> i32 {
     let mut spells = 0;
 
     for cluster in clusters {
-        let top_right_x = cluster
-            .iter()
-            .min_by_key(|(x, _)| x)
-            .unwrap()
-            .0;
-        let top_right_y = cluster
-            .iter()
-            .filter(|(x, _)| *x == top_right_x)
-            .min_by_key(|(_, y)| y)
-            .unwrap()
-            .1;
-        let mut top_right_x2 = top_right_x;
-        while cluster.contains(&(top_right_x2 + 1, top_right_y)) {
-            top_right_x2 += 1;
-        }
-        let mut top_right_y2 = top_right_y;
-        while cluster.contains(&(top_right_x, top_right_y2 + 1))
-            && cluster.contains(&(top_right_x2, top_right_y2 + 1)) {
-            top_right_y2 += 1;
+        let xs = cluster.iter()
+            .flat_map(|&(x, _)| vec![Spell::BottomY(x), Spell::TopY(x)])
+            .collect::<Vec<Spell>>();
+        let ys = cluster.iter()
+            .flat_map(|&(_, y)| vec![Spell::RightX(y), Spell::LeftX(y)])
+            .collect::<Vec<Spell>>();
+
+        let possible_spells = xs.into_iter().chain(ys.into_iter())
+            .collect::<Vec<_>>();
+
+        let mut remaining = cluster;
+
+        let mut cast_spells = Vec::new();
+
+        while !remaining.is_empty() {
+            let chosen_spell = possible_spells.iter()
+                .filter(|spell| !cast_spells.contains(spell))
+                .max_by_key(|&&spell| hit(&remaining, spell).len())
+                .unwrap();
+            cast_spells.push(chosen_spell);
+
+            let hits = hit(&remaining, *chosen_spell);
+
+            remaining = remaining.into_iter()
+                .filter(|xy| !hits.contains(xy))
+                .collect();
         }
 
-        let bottom_left_y = cluster
-            .iter()
-            .max_by_key(|(_, y)| y)
-            .unwrap()
-            .1;
-        let bottom_left_x = cluster
-            .iter()
-            .filter(|(_, y)| *y == bottom_left_y)
-            .max_by_key(|(x, _)| x)
-            .unwrap()
-            .0;
-        let mut bottom_left_y2 = bottom_left_y;
-        while cluster.contains(&(bottom_left_x, bottom_left_y2 - 1)) {
-            bottom_left_y2 -= 1;
-        }
-        let mut bottom_left_x2 = bottom_left_x;
-        while cluster.contains(&(bottom_left_x2 - 1, bottom_left_y))
-            && cluster.contains(&(bottom_left_x2 - 1, bottom_left_y2)){
-            bottom_left_x2 -= 1;
-        }
-
-        spells += spells_required(&cluster, ((top_right_x, top_right_y), (top_right_x2, top_right_y2)))
-            .min(spells_required(&cluster, ((bottom_left_x2, bottom_left_y2), (bottom_left_x, bottom_left_y))));
-
-        // println!("(({}, {}), ({}, {})), (({}, {}), ({}, {}))", top_right_x, top_right_y, top_right_x2, top_right_y2, bottom_left_x, bottom_left_y, bottom_left_x2, bottom_left_y2);
+        spells += cast_spells.len();
     }
 
     spells
 }
 
-fn spells_required(cluster: &Vec<(i32, i32)>, ((x, y), (x2, y2)): ((i32, i32), (i32, i32))) -> i32 {
-    let square = (x2 - x + 1)
-        .min(y2 - y + 1);
+fn hit(cluster: &Vec<(i32, i32)>, spell: Spell) -> Vec<(i32, i32)> {
+    let xy = match spell {
+        Spell::RightX(y) => cluster.iter()
+            .filter(|&&(_, y2)| y2 == y)
+            .max_by_key(|&(x, _)| x),
+        Spell::LeftX(y) => cluster.iter()
+            .filter(|&&(_, y2)| y2 == y)
+            .min_by_key(|&(x, _)| x),
+        Spell::TopY(x) => cluster.iter()
+            .filter(|&&(x2, _)| x2 == x)
+            .min_by_key(|&(_, y)| y),
+        Spell::BottomY(x) => cluster.iter()
+            .filter(|&&(x2, _)| x2 == x)
+            .max_by_key(|&(_, y)| y),
+    };
 
-    let missing = cluster.iter()
-        .filter(|&&(ox, oy)| ox < x || ox > x2 || oy < y || oy > y2)
-        .collect::<Vec<_>>();
-
-    if missing.is_empty() {
-        return square;
+    if xy.is_none() {
+        return vec![];
     }
 
-    let min_x = missing.iter().map(|&(x, _)| x).min().unwrap();
-    let min_y = missing.iter().map(|&(_, y)| y).min().unwrap();
-    let max_x = missing.iter().map(|&(x, _)| x).max().unwrap();
-    let max_y = missing.iter().map(|&(_, y)| y).max().unwrap();
+    let &(mut x, mut y) = xy.unwrap();
 
-    let remaining = (max_x - min_x + 1).min(max_y - min_y + 1);
+    let mut result = vec![(x, y)];
 
-    remaining + square
+    loop {
+        let next = match spell {
+            Spell::RightX(_) => (x - 1, y),
+            Spell::LeftX(_) => (x + 1, y),
+            Spell::BottomY(_) => (x, y - 1),
+            Spell::TopY(_) => (x, y + 1),
+        };
+        if !cluster.contains(&next) {
+            break;
+        }
+        result.push(next);
+        (x, y) = next;
+    }
+
+    result
 }
 
 fn parse(file: String) -> HashMap<(usize, usize), char> {
