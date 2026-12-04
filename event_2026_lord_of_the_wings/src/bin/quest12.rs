@@ -18,14 +18,6 @@ fn main() {
     println!("Part 3: {}", part3);
 }
 
-#[derive(PartialEq, Copy, Clone)]
-enum Spell {
-    BottomY(i32),
-    TopY(i32),
-    RightX(i32),
-    LeftX(i32),
-}
-
 fn solve(matrix: HashMap<(usize, usize), char>) -> usize {
     let max_y = matrix.iter()
         .map(|line| line.0.1)
@@ -78,82 +70,53 @@ fn solve(matrix: HashMap<(usize, usize), char>) -> usize {
         }
     }
 
-    let mut spells = 0;
-
-    for cluster in clusters {
-        let xs = cluster.iter()
-            .flat_map(|&(x, _)| vec![Spell::BottomY(x), Spell::TopY(x)])
-            .collect::<Vec<Spell>>();
-        let ys = cluster.iter()
-            .flat_map(|&(_, y)| vec![Spell::RightX(y), Spell::LeftX(y)])
-            .collect::<Vec<Spell>>();
-
-        let possible_spells = xs.into_iter().chain(ys.into_iter())
-            .collect::<Vec<_>>();
-
-        let mut remaining = cluster;
-
-        let mut cast_spells = Vec::new();
-
-        while !remaining.is_empty() {
-            let chosen_spell = possible_spells.iter()
-                .filter(|spell| !cast_spells.contains(spell))
-                .max_by_key(|&&spell| hit(&remaining, spell).len())
-                .unwrap();
-            cast_spells.push(chosen_spell);
-
-            let hits = hit(&remaining, *chosen_spell);
-
-            remaining = remaining.into_iter()
-                .filter(|xy| !hits.contains(xy))
-                .collect();
-        }
-
-        spells += cast_spells.len();
-    }
-
-    spells
+    clusters.iter().map(|c| min_spells(c)).sum()
 }
 
-fn hit(cluster: &Vec<(i32, i32)>, spell: Spell) -> Vec<(i32, i32)> {
-    let xy = match spell {
-        Spell::RightX(y) => cluster.iter()
-            .filter(|&&(_, y2)| y2 == y)
-            .max_by_key(|&(x, _)| x),
-        Spell::LeftX(y) => cluster.iter()
-            .filter(|&&(_, y2)| y2 == y)
-            .min_by_key(|&(x, _)| x),
-        Spell::TopY(x) => cluster.iter()
-            .filter(|&&(x2, _)| x2 == x)
-            .min_by_key(|&(_, y)| y),
-        Spell::BottomY(x) => cluster.iter()
-            .filter(|&&(x2, _)| x2 == x)
-            .max_by_key(|&(_, y)| y),
-    };
+type Spell = (i32, i32);
 
-    if xy.is_none() {
-        return vec![];
-    }
-
-    let &(mut x, mut y) = xy.unwrap();
-
-    let mut result = vec![(x, y)];
-
-    loop {
-        let next = match spell {
-            Spell::RightX(_) => (x - 1, y),
-            Spell::LeftX(_) => (x + 1, y),
-            Spell::BottomY(_) => (x, y - 1),
-            Spell::TopY(_) => (x, y + 1),
-        };
-        if !cluster.contains(&next) {
-            break;
+fn min_spells(cluster: &[(i32, i32)]) -> usize {
+    let mut edges = HashMap::new();
+    for cell in cluster {
+        let mut x = cell.0;
+        while cluster.contains(&(x + 1, cell.1)) {
+            x += 1;
         }
-        result.push(next);
-        (x, y) = next;
+        let mut y = cell.1;
+        while cluster.contains(&(cell.0, y + 1)) {
+            y += 1;
+        }
+        edges.entry((x, cell.1)).or_insert_with(Vec::new).push((cell.0, y));
     }
 
-    result
+    let mut matched = HashMap::new();
+    let mut count = 0;
+    for edge in edges.clone().iter() {
+        let mut visited = HashSet::new();
+        if try_kuhn(*edge.0, &edges, &mut matched, &mut visited) {
+            count += 1;
+        }
+    }
+
+    count
+}
+
+fn try_kuhn(spell: Spell, edges: &HashMap<Spell, Vec<Spell>>, matched: &mut HashMap<Spell, Spell>, visited: &mut HashSet<Spell>) -> bool {
+    for edge in edges.get(&spell).unwrap() {
+        if visited.contains(edge) {
+            continue;
+        }
+        visited.insert(edge.clone());
+        let free = match matched.get(edge).copied() {
+            None => true,
+            Some(spell) => try_kuhn(spell, edges, matched, visited),
+        };
+        if free {
+            matched.insert(edge.clone(), spell);
+            return true;
+        }
+    }
+    false
 }
 
 fn parse(file: String) -> HashMap<(usize, usize), char> {
