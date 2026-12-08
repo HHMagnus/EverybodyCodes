@@ -123,6 +123,9 @@ impl Move {
                 if a1 == a2 {
                     return true;
                 }
+                if *b2 == 0.0 && *a1 == 0.0 {
+                    return true;
+                }
                 let (mut b1, mut a1) = (b1, a1);
                 let (mut b2, mut a2) = (b2, a2);
                 if b1 > a1 && b2 < a2 {
@@ -132,7 +135,7 @@ impl Move {
                 b1 < a2 && a2 < a1
                     || b1 < b2 && b2 <= a1
             },
-            (Move::Counter(b1, a1), Move::Counter(a2, b2)) => {
+            (Move::Counter(b1, a1), Move::Counter(b2, a2)) => {
                 if b1 == b2 {
                     return false;
                 }
@@ -140,6 +143,7 @@ impl Move {
                     return true;
                 }
                 b1 < b2 && b2 < a1 && b1 < a2 && a2 < a1
+                    || b2 < b1 && b1 < a2 && b2 < a1 && a1 < a2
             },
         }
     }
