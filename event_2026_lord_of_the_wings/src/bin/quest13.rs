@@ -2,9 +2,16 @@ use std::fs::read_to_string;
 
 fn main() {
     let file = read_to_string("input/quest13/input1.txt").unwrap();
-    let matrix = parse(file);
+    let matrix = parse(&file);
     let part1 = solve(matrix);
     println!("Part 1: {}", part1);
+
+    let file = read_to_string("input/quest13/input2.txt").unwrap();
+    let part2 = file.split("\n\n")
+        .map(|file| parse(file))
+        .map(|matrix| solve(matrix))
+        .sum::<usize>();
+    println!("Part 1: {}", part2);
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -21,7 +28,7 @@ struct Clock {
     moves: usize,
 }
 
-fn parse(input: String) -> Vec<Clock> {
+fn parse(input: &str) -> Vec<Clock> {
     let lines = input.lines().collect::<Vec<_>>();
     let hands = lines[0].replace("hands ", "")
         .split(":")
@@ -99,14 +106,14 @@ impl Move {
             (Move::Static(_), Move::Counter(_, _)) => other.passes_by(self),
             (Move::Clock(b1, a1), Move::Static(b2)) => {
                 if *a1 == 0.0 {
-                    b1 < b2
+                    *b2 == 0.0 || b1 < b2
                 } else {
                     b1 < b2 && b2 <= a1
                 }
             },
             (Move::Counter(b1, a1), Move::Static(b2)) => {
                 if *b1 == 0.0 {
-                    a1 < b2
+                    a1 <= b2
                 } else {
                     a1 <= b2 && b2 < b1
                 }
@@ -117,6 +124,12 @@ impl Move {
                 }
                 if a1 == a2 {
                     return true;
+                }
+                if *a1 == 0.0 {
+                    return b1 < b2;
+                }
+                if *a2 == 0.0 {
+                    return b2 < b1;
                 }
                 b1 < b2 && b2 < a1 && b1 < a2 && a2 < a1
                     || b2 < b1 && b1 < a2 && b2 < a1 && a1 < a2
