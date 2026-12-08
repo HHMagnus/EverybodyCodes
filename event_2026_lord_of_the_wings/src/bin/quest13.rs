@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
 use std::fs::read_to_string;
 
 fn main() {
@@ -11,7 +13,14 @@ fn main() {
         .map(|file| parse(file))
         .map(|matrix| solve(matrix))
         .sum::<usize>();
-    println!("Part 1: {}", part2);
+    println!("Part 2: {}", part2);
+
+    let file = read_to_string("input/quest13/input3.txt").unwrap();
+    let part3 = file.split("\n\n")
+        .map(|file| parse(file))
+        .map(|matrix| solve(matrix))
+        .sum::<usize>();
+    println!("Part 3: {}", part3);
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -59,11 +68,19 @@ fn parse(input: &str) -> Vec<Clock> {
         }).collect()
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
 enum Move {
     Static(f64),
     Clock(f64, f64),
     Counter(f64, f64),
+}
+
+impl Eq for Move {}
+
+impl Ord for Move {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.partial_cmp(other).unwrap()
+    }
 }
 
 impl Clock {
@@ -90,6 +107,12 @@ impl Clock {
         match self.direction {
             Direction::Clockwise => Move::Clock(before, after),
             Direction::Counterclockwise => Move::Counter(before, after),
+        }
+    }
+
+    fn fast_forward(self: &mut Self, steps: usize) {
+        if self.moves > 0 {
+            self.moves -= steps;
         }
     }
 
@@ -163,7 +186,10 @@ impl Move {
 fn solve(mut clocks: Vec<Clock>) -> usize {
     let max = clocks.iter().map(|c| c.moves).max().unwrap();
     let mut count = 0;
-    for _ in 0..max {
+
+    let mut seen = BTreeMap::new();
+    let mut i = 0;
+    while i < max {
         let mut rotations = Vec::new();
 
         for clock in &mut clocks {
@@ -181,6 +207,30 @@ fn solve(mut clocks: Vec<Clock>) -> usize {
                 }
             }
         }
+        if let Some(&(last_i, last_count)) = seen.get(&rotations) {
+            let cycle_len = i - last_i;
+            let cycle_count = count - last_count;
+
+            let remaining = clocks.iter()
+                .zip(&rotations)
+                // filtering on moves alone does not work as one clock might have just spent its last move
+                .filter(|(_, rotation)| !matches!(rotation, Move::Static(_)))
+                .map(|(clock, _)| clock.moves)
+                .min()
+                .unwrap_or(0);
+            let cycles = remaining / cycle_len;
+            if cycles > 0 {
+                let steps = cycles * cycle_len;
+                for clock in &mut clocks {
+                    clock.fast_forward(steps);
+                }
+                i += steps;
+                count += cycles * cycle_count;
+                seen.clear();
+            }
+        }
+        seen.insert(rotations, (i, count));
+        i += 1;
     }
 
     count
