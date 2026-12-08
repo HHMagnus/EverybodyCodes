@@ -129,17 +129,8 @@ impl Move {
                 if a1 == a2 {
                     return true;
                 }
-                if *b2 == 0.0 && *a1 == 0.0 {
-                    return true;
-                }
-                let (mut b1, mut a1) = (b1, a1);
-                let (mut b2, mut a2) = (b2, a2);
-                if b1 > a1 && b2 < a2 {
-                    (b1, a1, b2, a2) = (b2, a2, b1, a1);
-                }
 
-                b1 < a2 && a2 < a1
-                    || b1 < b2 && b2 <= a1
+                (*b2 == 0.0 || b1 < b2) && (*a1 == 0.0 || a2 <= a1)
             },
             (Move::Counter(b1, a1), Move::Counter(b2, a2)) => {
                 if b1 == b2 {
@@ -148,8 +139,9 @@ impl Move {
                 if a1 == a2 {
                     return true;
                 }
-                b1 < b2 && b2 < a1 && b1 < a2 && a2 < a1
-                    || b2 < b1 && b1 < a2 && b2 < a1 && a1 < a2
+
+                let first_higher = *b1 == 0.0 || (*b2 != 0.0 && b1 > b2);
+                if first_higher { a1 < a2 } else { a2 < a1 }
             },
         }
     }
@@ -158,7 +150,7 @@ impl Move {
 fn solve(mut clocks: Vec<Clock>) -> usize {
     let max = clocks.iter().map(|c| c.moves).max().unwrap();
     let mut count = 0;
-    for i in 0..max {
+    for _ in 0..max {
         let mut rotations = Vec::new();
 
         for clock in &mut clocks {
@@ -176,8 +168,6 @@ fn solve(mut clocks: Vec<Clock>) -> usize {
                 }
             }
         }
-        println!("{}: {}", i+1 ,count);
-        println!("{:?}", rotations);
     }
 
     count
