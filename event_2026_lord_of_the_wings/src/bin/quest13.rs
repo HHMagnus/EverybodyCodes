@@ -97,8 +97,13 @@ impl Move {
             (Move::Static(_), Move::Static(_)) => false,
             (Move::Static(_), Move::Clock(_, _)) => other.passes_by(self),
             (Move::Static(_), Move::Counter(_, _)) => other.passes_by(self),
-            (Move::Clock(b1, a1), Move::Static(b2)) =>
-                b1 < b2 && b2 <= a1,
+            (Move::Clock(b1, a1), Move::Static(b2)) => {
+                if *a1 == 0.0 {
+                    b1 < b2
+                } else {
+                    b1 < b2 && b2 <= a1
+                }
+            },
             (Move::Counter(b1, a1), Move::Static(b2)) => {
                 if *b1 == 0.0 {
                     a1 < b2
@@ -114,6 +119,7 @@ impl Move {
                     return true;
                 }
                 b1 < b2 && b2 < a1 && b1 < a2 && a2 < a1
+                    || b2 < b1 && b1 < a2 && b2 < a1 && a1 < a2
             }
             (Move::Counter(_, _), Move::Clock(_, _)) => other.passes_by(self),
             (Move::Clock(b1, a1), Move::Counter(b2, a2)) => {
