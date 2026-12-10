@@ -4,10 +4,17 @@ use std::fs::read_to_string;
 
 fn main() {
     let file = read_to_string("input/quest15/input1.txt").unwrap();
-    let matrix = file.lines()
-        .map(|line| line.chars().collect::<Vec<_>>())
-        .collect::<Vec<_>>();
+    let matrix = parse(file);
+    let part1 = part1(&matrix);
+    println!("Part 1: {}", part1);
 
+    let file = read_to_string("input/quest15/input2.txt").unwrap();
+    let matrix = parse(file);
+    let part2 = part2(&matrix);
+    println!("Part 2: {}", part2);
+}
+
+fn part1(matrix: &Vec<Vec<char>>) -> i32 {
     let s = matrix.iter()
         .enumerate()
         .find(|(_, line)| line.contains(&'S'))
@@ -47,8 +54,7 @@ fn main() {
             if hits.len() != targets.len() {
                 continue;
             }
-            println!("Part 1: {}", cost);
-            break;
+            return cost;
         }
 
         let length = length_map.entry((curr, last))
@@ -62,14 +68,22 @@ fn main() {
                 for (last, path) in lengths {
                     let mut hits = hits.clone();
                     hits.insert(target);
-                    queue.push((Reverse(path+cost), target, *last, hits));
+                    queue.push((Reverse(path + cost), target, *last, hits));
                 }
             }
         }
     }
+
+    panic!("No solution found");
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize,usize), Vec<((usize, usize), i32)>> {
+fn parse(file: String) -> Vec<Vec<char>> {
+    file.lines()
+        .map(|line| line.chars().collect::<Vec<_>>())
+        .collect::<Vec<_>>()
+}
+
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize, usize), Vec<((usize, usize), i32)>> {
     let mut length: HashMap<_, Vec<((usize, usize), i32)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
@@ -104,4 +118,62 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
     }
 
     length
+}
+
+fn part2(matrix: &Vec<Vec<char>>) -> i32 {
+    let s = matrix.iter()
+        .enumerate()
+        .find(|(_, line)| line.contains(&'S'))
+        .unwrap().0;
+    let start = (1, s);
+    let start_last = (0, s);
+
+    let targets = matrix.iter()
+        .enumerate()
+        .flat_map(|(y, line)| {
+            line.iter()
+                .enumerate()
+                .filter(|(_, c)| **c == '@' || **c == 'E')
+                .map(move |(x, _)| (x, y))
+        }).collect::<Vec<(usize, usize)>>();
+
+    let end = targets
+        .iter().find(|&&(x, y)| matrix[y][x] == 'E')
+        .unwrap().clone();
+
+    let length = bfs(&matrix, start, start_last, &targets);
+    let mut length_map = HashMap::new();
+    length_map.insert((start, start_last), length);
+
+    let mut queue = BinaryHeap::new();
+    queue.push((Reverse(1), start, start_last, 0));
+
+    let mut visited = HashSet::new();
+
+    while let Some((Reverse(cost), curr, last, sulphur)) = queue.pop() {
+        let visited_key = (sulphur, curr, last);
+        if visited.contains(&visited_key) {
+            continue;
+        }
+        visited.insert(visited_key);
+        if curr == end {
+            if sulphur < 2026 {
+                continue;
+            }
+            return cost;
+        }
+
+        let length = length_map.entry((curr, last))
+            .or_insert_with(|| bfs(&matrix, curr, last, &targets));
+
+        for &target in &targets {
+            if let Some(lengths) = length.get(&target) {
+                for (last, path) in lengths {
+                    queue.push((Reverse(path + cost), target, *last, sulphur+1));
+                }
+            }
+        }
+    }
+
+    panic!("No solution found");
 }
