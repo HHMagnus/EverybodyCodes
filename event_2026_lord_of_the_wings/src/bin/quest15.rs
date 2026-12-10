@@ -10,11 +10,16 @@ fn main() {
 
     let file = read_to_string("input/quest15/input2.txt").unwrap();
     let matrix = parse(file);
-    let part2 = part2(&matrix);
+    let part2 = part2and3(&matrix, 2026);
     println!("Part 2: {}", part2);
+
+    let file = read_to_string("input/quest15/input3.txt").unwrap();
+    let matrix = parse(file);
+    let part3 = part2and3(&matrix, 202620262026);
+    println!("Part 3: {}", part3);
 }
 
-fn part1(matrix: &Vec<Vec<char>>) -> i32 {
+fn part1(matrix: &Vec<Vec<char>>) -> usize {
     let s = matrix.iter()
         .enumerate()
         .find(|(_, line)| line.contains(&'S'))
@@ -83,8 +88,8 @@ fn parse(file: String) -> Vec<Vec<char>> {
         .collect::<Vec<_>>()
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize, usize), Vec<((usize, usize), i32)>> {
-    let mut length: HashMap<_, Vec<((usize, usize), i32)>> = HashMap::new();
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize, usize), Vec<((usize, usize), usize)>> {
+    let mut length: HashMap<_, Vec<((usize, usize), usize)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
     queue.push_back((start, last, 0));
@@ -119,7 +124,7 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
     length
 }
 
-fn part2(matrix: &Vec<Vec<char>>) -> i32 {
+fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
     let s = matrix.iter()
         .enumerate()
         .find(|(_, line)| line.contains(&'S'))
@@ -156,7 +161,7 @@ fn part2(matrix: &Vec<Vec<char>>) -> i32 {
         }
         visited.insert(visited_key);
         if curr == end {
-            if sulphur <= 2026 {
+            if sulphur <= needed {
                 continue;
             }
             return cost;
