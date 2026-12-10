@@ -89,11 +89,10 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
     let mut queue = VecDeque::new();
     queue.push_back((start, last, 0));
     let mut visited = HashSet::new();
-    visited.insert((start, last));
 
     while let Some(((x, y), last, len)) = queue.pop_front() {
         let curr = (x, y);
-        if targets.contains(&curr) && curr != start {
+        if targets.contains(&curr) && !(curr == start && len == 0) {
             length.entry(curr).or_default().push((last, len));
             continue;
         }
@@ -157,7 +156,7 @@ fn part2(matrix: &Vec<Vec<char>>) -> i32 {
         }
         visited.insert(visited_key);
         if curr == end {
-            if sulphur < 2026 {
+            if sulphur <= 2026 {
                 continue;
             }
             return cost;
