@@ -94,8 +94,6 @@ fn part2(matrix: Vec<Vec<char>>) -> usize {
             .min_by_key(|&(_, v)| *v)
             .unwrap();
 
-        println!("{}-{} {}", c1, c2, length);
-
         part2 += length;
         connected.insert(c1);
         connected.insert(c2);
