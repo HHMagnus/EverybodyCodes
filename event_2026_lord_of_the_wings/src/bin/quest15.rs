@@ -13,6 +13,7 @@ fn main() {
         .find(|(_, line)| line.contains(&'S'))
         .unwrap().0;
     let start = (1, s);
+    let start_last = (0, s);
 
     let targets = matrix.iter()
         .enumerate()
@@ -27,23 +28,22 @@ fn main() {
         .iter().find(|&&(x, y)| matrix[y][x] == 'E')
         .unwrap().clone();
 
-    let length = bfs(&matrix, start, &targets);
+    let length = bfs(&matrix, start, start_last, &targets);
     let mut length_map = HashMap::new();
-    length_map.insert(start, length);
+    length_map.insert((start, start_last), length);
 
     let mut queue = BinaryHeap::new();
-    queue.push((Reverse(1), start, BTreeSet::new()));
+    queue.push((Reverse(1), start, start_last, BTreeSet::new()));
 
     let mut visited = HashSet::new();
 
-    while let Some((Reverse(cost), curr, hits)) = queue.pop() {
-        let visited_key = (hits.clone(), curr);
+    while let Some((Reverse(cost), curr, last, hits)) = queue.pop() {
+        let visited_key = (hits.clone(), curr, last);
         if visited.contains(&visited_key) {
             continue;
         }
         visited.insert(visited_key);
         if curr == end {
-            println!("End: {} - {}/{}", cost, hits.len(), targets.len());
             if hits.len() != targets.len() {
                 continue;
             }
@@ -51,33 +51,36 @@ fn main() {
             break;
         }
 
-        let length = length_map.entry(curr)
-            .or_insert_with(|| bfs(&matrix, curr, &targets));
+        let length = length_map.entry((curr, last))
+            .or_insert_with(|| bfs(&matrix, curr, last, &targets));
 
         for &target in &targets {
             if hits.contains(&target) {
                 continue;
             }
-            if let Some(&path) = length.get(&target) {
-                let mut hits = hits.clone();
-                hits.insert(target);
-                queue.push((Reverse(path+cost), target, hits));
+            if let Some(lengths) = length.get(&target) {
+                for (last, path) in lengths {
+                    let mut hits = hits.clone();
+                    hits.insert(target);
+                    queue.push((Reverse(path+cost), target, *last, hits));
+                }
             }
         }
     }
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize, usize), i32> {
-    let mut length = HashMap::new();
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize,usize), Vec<((usize, usize), i32)>> {
+    let mut length: HashMap<_, Vec<((usize, usize), i32)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
-    queue.push_back((start, 0));
+    queue.push_back((start, last, 0));
     let mut visited = HashSet::new();
-    visited.insert(start);
+    visited.insert((start, last));
 
-    while let Some(((x, y), len)) = queue.pop_front() {
-        if targets.contains(&(x, y)) && (x, y) != start {
-            length.insert((x, y), len);
+    while let Some(((x, y), last, len)) = queue.pop_front() {
+        let curr = (x, y);
+        if targets.contains(&curr) && curr != start {
+            length.entry(curr).or_default().push((last, len));
             continue;
         }
 
@@ -92,11 +95,13 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), targets: &Vec<(usize, usi
             (x, y - 1),
         ].into_iter()
             .filter(|&(x, y)| matrix[y][x] != '#')
+            .filter(|&xy| last != xy)
             .for_each(|(x, y)| {
-                if visited.insert((x, y)) {
-                    queue.push_back(((x, y), len + 1))
+                if visited.insert(((x, y), curr)) {
+                    queue.push_back(((x, y), curr, len + 1))
                 }
             })
     }
+
     length
 }
