@@ -1,5 +1,4 @@
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::fs::read_to_string;
 
 fn main() {
@@ -36,8 +35,17 @@ fn part1(matrix: Vec<Vec<char>>) -> usize {
     part1
 }
 
+fn pair(c1: char, c2: char) -> (char, char) {
+    if c1 > c2 {
+        (c1, c2)
+    } else {
+        (c2, c1)
+    }
+}
+
 fn part2(matrix: Vec<Vec<char>>) -> usize {
-    let mut edges = BinaryHeap::new();
+    let mut edges: HashMap<(char, char), usize> = HashMap::new();
+    let frame = '¤';
 
     for y in 0..matrix.len() {
         for x in 0..matrix[0].len() {
@@ -45,109 +53,53 @@ fn part2(matrix: Vec<Vec<char>>) -> usize {
             if y < matrix.len() - 1 {
                 let next = matrix[y + 1][x];
                 if curr != next {
-                    let previously_counted = x > 0 && matrix[y][x-1] == curr && matrix[y+1][x-1] == next;
-                    if !previously_counted {
-                        let mut length = 1;
-                        while x+length < matrix[y].len() && matrix[y][x+length] == curr && matrix[y+1][x+length] == next {
-                            length += 1;
-                        }
-                        edges.push((Reverse(length), curr, next));
-                    }
+                    let pair = pair(curr, next);
+                    *edges.entry(pair).or_default() += 1;
                 }
-
             }
             if x < matrix[y].len() - 1 {
                 let next = matrix[y][x + 1];
                 if curr != next {
-                    let previously_counted = y > 0 && matrix[y-1][x] == curr && matrix[y-1][x+1] == next;
-                    if !previously_counted {
-                        let mut length = 1;
-                        while y+length < matrix.len() && matrix[y+length][x] == curr && matrix[y+length][x+1] == next {
-                            length += 1;
-                        }
-                        edges.push((Reverse(length), curr, next));
-                    }
+                    let pair = pair(curr, next);
+                    *edges.entry(pair).or_default() += 1;
                 }
             }
         }
     }
 
-    // Sides
     for y in 0..matrix.len() {
-        let end = matrix[y].len()-1;
         let curr = matrix[y][0];
-        let next = matrix[y][end];
-        if curr == next {
-            continue;
-        }
-
-        if y > 0 && matrix[y-1][0] == curr && matrix[y-1][end] == next {
-            continue;
-        }
-
-        let mut length = 1;
-        while y+length < matrix.len() && matrix[y+length][0] == curr && matrix[y+length][end] == next {
-            length += 1;
-        }
-        edges.push((Reverse(length), curr, next));
+        *edges.entry(pair(curr, frame)).or_default() += 1;
+        let end = matrix[y][matrix[y].len() - 1];
+        *edges.entry(pair(end, frame)).or_default() += 1;
     }
 
     for x in 0..matrix[0].len() {
-        let end = matrix.len()-1;
         let curr = matrix[0][x];
-        let next = matrix[end][x];
-        if curr == next {
-            continue;
-        }
-
-        if x > 0 && matrix[0][x-1] == curr && matrix[end][x-1] == next {
-            continue;
-        }
-
-        let mut length = 1;
-        while x+length < matrix[0].len() && matrix[0][x+length] == curr && matrix[end][x+length] == next {
-            length += 1;
-        }
-        edges.push((Reverse(length), curr, next));
+        *edges.entry(pair(curr, frame)).or_default() += 1;
+        let end = matrix[matrix.len() - 1][x];
+        *edges.entry(pair(end, frame)).or_default() += 1;
     }
-
-    println!("{:?}", edges);
 
     let mut part2 = 0;
     let mut connected = HashSet::new();
+    connected.insert(matrix[0][0]);
 
-    while let Some((Reverse(length), curr, next)) = edges.pop() {
-        if is_connected(&connected, curr, next) {
-            continue;
-        }
+    let size = matrix.iter().flatten().collect::<HashSet<_>>().len() + 1;
 
-        println!("{}-{} {}", curr, next, length);
+    while connected.len() != size {
+        let (&(c1, c2), &length) = edges.iter()
+            .filter(|((c1, c2), _)| !(connected.contains(c1) && connected.contains(c2)))
+            .filter(|((c1, c2), _)| connected.contains(c1) || connected.contains(c2))
+            .min_by_key(|&(_, v)| *v)
+            .unwrap();
+
+        println!("{}-{} {}", c1, c2, length);
 
         part2 += length;
-        connected.insert((curr, next));
+        connected.insert(c1);
+        connected.insert(c2);
     }
 
     part2
-}
-
-fn is_connected(connected: &HashSet<(char, char)>, curr: char, target: char) -> bool {
-    let mut queue = VecDeque::new();
-    queue.push_back(curr);
-    let mut visited = HashSet::new();
-    visited.insert(curr);
-
-    while let Some(next) = queue.pop_front() {
-        if next == target {
-            return true;
-        }
-        connected.iter()
-            .filter(|&&(x, y)| x == next || y == next)
-            .map(|&(x, y)| if x == next { y } else { x })
-            .for_each(|x| {
-                if visited.insert(x) {
-                    queue.push_back(x);
-                }
-            });
-    }
-    false
 }
