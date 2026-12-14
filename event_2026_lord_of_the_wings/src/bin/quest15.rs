@@ -88,13 +88,17 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
 
     while let Some(((x, y), last, len, mut sulphur)) = queue.pop_front() {
         let curr = (x, y);
+
+        let is_initial = curr == start && len == 0;
+
+        if matrix[y][x] == '@' && !is_initial {
+            sulphur += 1;
+        }
+
         let key = (curr, last);
-        if targets.contains(&curr) && !(curr == start && len == 0) {
+        if targets.contains(&curr) && !is_initial {
             if length.contains_key(&key) {
                 continue;
-            }
-            if matrix[y][x] != 'E' {
-                sulphur += 1;
             }
             *length.entry(key).or_default() = (len, sulphur);
         }
