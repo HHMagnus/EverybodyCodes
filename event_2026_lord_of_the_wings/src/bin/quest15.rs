@@ -62,10 +62,12 @@ fn part1(matrix: &Vec<Vec<char>>) -> usize {
             if hits.contains(&target) {
                 continue;
             }
-            for ((_, last), (path, _)) in length.iter().filter(|((curr, _), _)| *curr == target) {
-                let mut hits = hits.clone();
-                hits.insert(target);
-                queue.push((Reverse(path + cost), target, *last, hits));
+            for ((_, last), paths) in length.iter().filter(|((curr, _), _)| *curr == target) {
+                for (path, _) in paths {
+                    let mut hits = hits.clone();
+                    hits.insert(target);
+                    queue.push((Reverse(path + cost), target, *last, hits));
+                }
             }
         }
     }
@@ -79,28 +81,33 @@ fn parse(file: String) -> Vec<Vec<char>> {
         .collect::<Vec<_>>()
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), (usize, usize)> {
-    let mut length: HashMap<_, (usize, usize)> = HashMap::new();
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), Vec<(usize, usize)>> {
+    let mut length: HashMap<_, Vec<(usize, usize)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
     queue.push_back((start, last, 0, 0));
     let mut visited = HashSet::new();
+    let mut visited_sulphur = HashSet::new();
 
     while let Some(((x, y), last, len, mut sulphur)) = queue.pop_front() {
         let curr = (x, y);
 
         let is_initial = curr == start && len == 0;
+        let key = (curr, last);
+        let is_sulphur = matrix[y][x] == '@';
 
-        if matrix[y][x] == '@' && !is_initial {
+        if is_sulphur && !is_initial {
             sulphur += 1;
         }
 
-        let key = (curr, last);
         if targets.contains(&curr) && !is_initial {
-            if length.contains_key(&key) {
+            length.entry(key).or_default().push((len, sulphur));
+        }
+
+        if is_sulphur && !is_initial {
+            if !visited_sulphur.insert(key) {
                 continue;
             }
-            *length.entry(key).or_default() = (len, sulphur);
         }
 
         if matrix[y][x] == 'E' {
@@ -120,7 +127,7 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
             .filter(|&(x, y)| matrix[y][x] != '#')
             .filter(|&xy| last != xy)
             .for_each(|(x, y)| {
-                if visited.insert(((x, y), curr)) {
+                if visited.insert(((x, y), curr, sulphur)) {
                     queue.push_back(((x, y), curr, len + 1, sulphur));
                 }
             })
@@ -147,22 +154,29 @@ fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
 
     let mut result = usize::MAX;
 
-    for ((curr, last), (len1, sulphur1)) in length {
-        let length = bfs(&matrix, curr, last, &targets);
+    println!("{}", length.len());
 
-        if let Some((len2, sulphur2)) = length.get(&(curr, last)) {
-            if let Some((_, (len3, sulphur3))) = length.iter().find(|((curr, _), _)| *curr == end) {
-                let sulphur = sulphur1 + sulphur3;
-                let remaining = needed - sulphur;
-                if remaining % sulphur2 == 0 {
-                    let len = len1 + len3 + (len2 * (remaining / sulphur2));
-                    result = result.min(len);
+    for ((curr, last), paths) in length {
+        let length = bfs(&matrix, curr, last, &vec![curr, end]);
+        for (len1, sulphur1) in paths {
+            if let Some(paths) = length.get(&(curr, last)) {
+                for (len2, sulphur2) in paths {
+                    if let Some((_, paths)) = length.iter().find(|((curr, _), _)| *curr == end) {
+                        for (len3, sulphur3) in paths {
+                            let sulphur = sulphur1 + sulphur3;
+                            let remaining = needed - sulphur;
+                            if remaining % sulphur2 == 0 {
+                                let len = len1 + len3 + (len2 * (remaining / sulphur2));
+                                result = result.min(len);
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 
-    result
+    result + 1
 }
 
 fn find_targets(matrix: &Vec<Vec<char>>) -> Vec<(usize, usize)> {
