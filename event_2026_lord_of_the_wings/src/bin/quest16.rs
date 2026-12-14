@@ -22,7 +22,6 @@ fn main() {
             x => panic!("Invalid character: {}", x),
         }).collect::<Vec<u8>>();
     let chars = chars.repeat(100);
-    println!("no probs");
     let (_, part2) = flips(chars);
     println!("Part 2: {}", part2);
 }
@@ -34,10 +33,6 @@ fn flips<T>(mut chars: Vec<T>) -> (i32, usize)
     let len = chars.len();
     let mut i = 0;
     while i < chars.len() {
-        if i % 1000 == 0 {
-            println!("{} / {} - {}", i, chars.len(), part1);
-
-        }
         let curr = chars[i].clone();
 
         let mut j = chars.len() - 1;
