@@ -87,7 +87,7 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
     let mut queue = VecDeque::new();
     queue.push_back((start, last, 0, 0));
     let mut visited = HashSet::new();
-    let mut visited_sulphur = HashSet::new();
+    let mut visited_sulphur: HashMap<_, usize> = HashMap::new();
 
     while let Some(((x, y), last, len, mut sulphur)) = queue.pop_front() {
         let curr = (x, y);
@@ -105,7 +105,9 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
         }
 
         if is_sulphur && !is_initial {
-            if !visited_sulphur.insert(key) {
+            *visited_sulphur.entry(key).or_default() += 1;
+            // 15 is a hack to pick up enough other loops to find the best possible one
+            if visited_sulphur[&key] > 15 {
                 continue;
             }
         }
@@ -153,8 +155,6 @@ fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
     let length = bfs(&matrix, start, start_last, &targets);
 
     let mut result = usize::MAX;
-
-    println!("{}", length.len());
 
     for ((curr, last), paths) in length {
         let length = bfs(&matrix, curr, last, &vec![curr, end]);
