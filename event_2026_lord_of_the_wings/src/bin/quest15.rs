@@ -27,14 +27,7 @@ fn part1(matrix: &Vec<Vec<char>>) -> usize {
     let start = (1, s);
     let start_last = (0, s);
 
-    let targets = matrix.iter()
-        .enumerate()
-        .flat_map(|(y, line)| {
-            line.iter()
-                .enumerate()
-                .filter(|(_, c)| **c == '@' || **c == 'E')
-                .map(move |(x, _)| (x, y))
-        }).collect::<Vec<(usize, usize)>>();
+    let targets = find_targets(matrix);
 
     let end = targets
         .iter().find(|&&(x, y)| matrix[y][x] == 'E')
@@ -69,12 +62,10 @@ fn part1(matrix: &Vec<Vec<char>>) -> usize {
             if hits.contains(&target) {
                 continue;
             }
-            for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
-                for (last, path, _) in lengths {
-                    let mut hits = hits.clone();
-                    hits.insert(target);
-                    queue.push((Reverse(path + cost), target, *last, hits));
-                }
+            for ((_, last), (path, _)) in length.iter().filter(|((curr, _), _)| *curr == target) {
+                let mut hits = hits.clone();
+                hits.insert(target);
+                queue.push((Reverse(path + cost), target, *last, hits));
             }
         }
     }
@@ -88,8 +79,8 @@ fn parse(file: String) -> Vec<Vec<char>> {
         .collect::<Vec<_>>()
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), Vec<((usize, usize), usize, usize)>> {
-    let mut length: HashMap<_, Vec<((usize, usize), usize, usize)>> = HashMap::new();
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), (usize, usize)> {
+    let mut length: HashMap<_, (usize, usize)> = HashMap::new();
 
     let mut queue = VecDeque::new();
     queue.push_back((start, last, 0, 0));
@@ -103,7 +94,7 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
                 continue;
             }
             sulphur += 1;
-            length.entry(key).or_default().push((last, len, sulphur));
+            *length.entry(key).or_default() = (len, sulphur);
         }
 
         if matrix[y][x] == 'E' {
@@ -140,52 +131,41 @@ fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
     let start = (1, s);
     let start_last = (0, s);
 
-    let targets = matrix.iter()
-        .enumerate()
-        .flat_map(|(y, line)| {
-            line.iter()
-                .enumerate()
-                .filter(|(_, c)| **c == '@' || **c == 'E')
-                .map(move |(x, _)| (x, y))
-        }).collect::<Vec<(usize, usize)>>();
+    let targets = find_targets(matrix);
 
     let end = targets
         .iter().find(|&&(x, y)| matrix[y][x] == 'E')
         .unwrap().clone();
 
     let length = bfs(&matrix, start, start_last, &targets);
-    let mut length_map = HashMap::new();
-    length_map.insert((start, start_last), length);
 
-    let mut queue = BinaryHeap::new();
-    queue.push((Reverse(1), start, start_last, 0));
+    let mut result = usize::MAX;
 
-    let mut visited = HashSet::new();
+    for ((curr, last), (len1, sulphur1)) in length {
+        let length = bfs(&matrix, curr, last, &targets);
 
-    while let Some((Reverse(cost), curr, last, sulphur)) = queue.pop() {
-        let visited_key = (sulphur, curr, last);
-        if visited.contains(&visited_key) {
-            continue;
-        }
-        visited.insert(visited_key);
-        if curr == end {
-            if sulphur <= needed {
-                continue;
-            }
-            return cost;
-        }
-
-        let length = length_map.entry((curr, last))
-            .or_insert_with(|| bfs(&matrix, curr, last, &targets));
-
-        for &target in &targets {
-            for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
-                for (last, path, _) in lengths {
-                    queue.push((Reverse(path + cost), target, *last, sulphur+1));
+        if let Some((len2, sulphur2)) = length.get(&(curr, last)) {
+            if let Some((_, (len3, sulphur3))) = length.iter().find(|((curr, _), _)| *curr == end) {
+                let sulphur = sulphur1 + sulphur3;
+                let remaining = needed - sulphur;
+                if remaining % sulphur2 == 0 {
+                    let len = len1 + len3 + (len2 * (remaining / sulphur2));
+                    result = result.min(len);
                 }
             }
         }
     }
 
-    panic!("No solution found");
+    result
+}
+
+fn find_targets(matrix: &Vec<Vec<char>>) -> Vec<(usize, usize)> {
+    matrix.iter()
+        .enumerate()
+        .flat_map(|(y, line)| {
+            line.iter()
+                .enumerate()
+                .filter(|(_, c)| **c == '@' || **c == 'E')
+                .map(move |(x, _)| (x, y))
+        }).collect::<Vec<(usize, usize)>>()
 }
