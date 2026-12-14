@@ -70,7 +70,7 @@ fn part1(matrix: &Vec<Vec<char>>) -> usize {
                 continue;
             }
             for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
-                for (last, path) in lengths {
+                for (last, path, _) in lengths {
                     let mut hits = hits.clone();
                     hits.insert(target);
                     queue.push((Reverse(path + cost), target, *last, hits));
@@ -88,21 +88,22 @@ fn parse(file: String) -> Vec<Vec<char>> {
         .collect::<Vec<_>>()
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), Vec<((usize, usize), usize)>> {
-    let mut length: HashMap<_, Vec<((usize, usize), usize)>> = HashMap::new();
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), Vec<((usize, usize), usize, usize)>> {
+    let mut length: HashMap<_, Vec<((usize, usize), usize, usize)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
-    queue.push_back((start, last, 0));
+    queue.push_back((start, last, 0, 0));
     let mut visited = HashSet::new();
 
-    while let Some(((x, y), last, len)) = queue.pop_front() {
+    while let Some(((x, y), last, len, mut sulphur)) = queue.pop_front() {
         let curr = (x, y);
         let key = (curr, last);
         if targets.contains(&curr) && !(curr == start && len == 0) {
             if length.contains_key(&key) {
                 continue;
             }
-            length.entry(key).or_default().push((last, len));
+            sulphur += 1;
+            length.entry(key).or_default().push((last, len, sulphur));
         }
 
         if matrix[y][x] == 'E' {
@@ -123,7 +124,7 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
             .filter(|&xy| last != xy)
             .for_each(|(x, y)| {
                 if visited.insert(((x, y), curr)) {
-                    queue.push_back(((x, y), curr, len + 1))
+                    queue.push_back(((x, y), curr, len + 1, sulphur));
                 }
             })
     }
@@ -179,7 +180,7 @@ fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
 
         for &target in &targets {
             for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
-                for (last, path) in lengths {
+                for (last, path, _) in lengths {
                     queue.push((Reverse(path + cost), target, *last, sulphur+1));
                 }
             }
