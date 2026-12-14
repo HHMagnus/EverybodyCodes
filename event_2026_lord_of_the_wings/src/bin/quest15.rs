@@ -93,7 +93,9 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
             if length.contains_key(&key) {
                 continue;
             }
-            sulphur += 1;
+            if matrix[y][x] != 'E' {
+                sulphur += 1;
+            }
             *length.entry(key).or_default() = (len, sulphur);
         }
 
