@@ -69,7 +69,7 @@ fn part1(matrix: &Vec<Vec<char>>) -> usize {
             if hits.contains(&target) {
                 continue;
             }
-            if let Some(lengths) = length.get(&target) {
+            for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
                 for (last, path) in lengths {
                     let mut hits = hits.clone();
                     hits.insert(target);
@@ -88,7 +88,7 @@ fn parse(file: String) -> Vec<Vec<char>> {
         .collect::<Vec<_>>()
 }
 
-fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<(usize, usize), Vec<((usize, usize), usize)>> {
+fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), targets: &Vec<(usize, usize)>) -> HashMap<((usize, usize), (usize, usize)), Vec<((usize, usize), usize)>> {
     let mut length: HashMap<_, Vec<((usize, usize), usize)>> = HashMap::new();
 
     let mut queue = VecDeque::new();
@@ -97,8 +97,15 @@ fn bfs(matrix: &Vec<Vec<char>>, start: (usize, usize), last: (usize, usize), tar
 
     while let Some(((x, y), last, len)) = queue.pop_front() {
         let curr = (x, y);
+        let key = (curr, last);
         if targets.contains(&curr) && !(curr == start && len == 0) {
-            length.entry(curr).or_default().push((last, len));
+            if length.contains_key(&key) {
+                continue;
+            }
+            length.entry(key).or_default().push((last, len));
+        }
+
+        if matrix[y][x] == 'E' {
             continue;
         }
 
@@ -171,7 +178,7 @@ fn part2and3(matrix: &Vec<Vec<char>>, needed: usize) -> usize {
             .or_insert_with(|| bfs(&matrix, curr, last, &targets));
 
         for &target in &targets {
-            if let Some(lengths) = length.get(&target) {
+            for (_, lengths) in length.iter().filter(|((curr, _), _)| *curr == target) {
                 for (last, path) in lengths {
                     queue.push((Reverse(path + cost), target, *last, sulphur+1));
                 }
