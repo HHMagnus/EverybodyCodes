@@ -3,12 +3,48 @@ use std::fs::read_to_string;
 
 fn main() {
     let file = read_to_string("input/quest19/input1.txt").unwrap();
-    let grids = file.split("\n\n")
+    let grids = parse(file);
+    let part1 = solve(&grids, |id| id);
+    println!("Part 1: {}", part1);
+
+    let file = read_to_string("input/quest19/input2.txt").unwrap();
+    let grids = parse(file);
+    let mut part2 = usize::MAX;
+    let colors = vec!['M','C','Y','K'];
+    for i in 1..=colors.len() {
+        for j in 1..=colors.len() {
+            for k in 1..=colors.len() {
+                for f in 1..=colors.len() {
+                    if i == j || i == k || i == f || j == k || j == f || k == f {
+                        continue;
+                    }
+                    let mapper = |id: char| {
+                        let id = id.to_digit(10).unwrap() as usize;
+                        match id {
+                            _ if id == i => colors[i-1],
+                            _ if id == j => colors[j-1],
+                            _ if id == k => colors[k-1],
+                            _ if id == f => colors[f-1],
+                            x => panic!("Unexpected id: {}", x),
+                        }
+                    };
+                    part2 = part2.min(solve(&grids, mapper));
+                }
+            }
+        }
+    }
+    println!("Part 2: {}", part2);
+}
+
+fn parse(file: String) -> Vec<Vec<Vec<char>>> {
+    file.split("\n\n")
         .map(|grid| grid.lines()
             .map(|line| line.chars().collect::<Vec<_>>())
             .collect::<Vec<_>>())
-        .collect::<Vec<_>>();
+        .collect::<Vec<_>>()
+}
 
+fn solve(grids: &Vec<Vec<Vec<char>>>, map: impl Fn(char) -> char) -> usize {
     let grid1 = &grids[0];
     let grid2 = &grids[1];
 
@@ -17,7 +53,7 @@ fn main() {
     for y in 0..grid1.len() {
         for x in 0..grid1[y].len() {
             let color1 = grid1[y][x];
-            let color2 = grid2[y][x];
+            let color2 = map(grid2[y][x]);
 
             let mixed = mix(color1, color2);
 
@@ -30,9 +66,7 @@ fn main() {
     counts.reverse();
 
     let part1 = counts[0] * counts[1] * counts[2];
-
-    println!("Part 1: {}", part1);
-
+    part1
 }
 
 fn mix(mut a: char, mut b: char) -> char {
