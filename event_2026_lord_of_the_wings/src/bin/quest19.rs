@@ -9,8 +9,13 @@ fn main() {
 
     let file = read_to_string("input/quest19/input2.txt").unwrap();
     let grids = parse(file);
+    let part2 = part2(&grids);
+    println!("Part 2: {}", part2);
+}
+
+fn part2(grids: &Vec<Vec<Vec<char>>>) -> usize {
     let mut part2 = usize::MIN;
-    let colors = vec!['M','C','Y','K'];
+    let colors = vec!['M', 'C', 'Y', 'K'];
     for i in 1..=colors.len() {
         for j in 1..=colors.len() {
             for k in 1..=colors.len() {
@@ -21,10 +26,10 @@ fn main() {
                     let mapper = |id: char| {
                         let id = id.to_digit(10).unwrap() as usize;
                         match id {
-                            1 => colors[i-1],
-                            2 => colors[j-1],
-                            3 => colors[k-1],
-                            4 => colors[f-1],
+                            1 => colors[i - 1],
+                            2 => colors[j - 1],
+                            3 => colors[k - 1],
+                            4 => colors[f - 1],
                             x => panic!("Unexpected id: {}", x),
                         }
                     };
@@ -33,7 +38,7 @@ fn main() {
             }
         }
     }
-    println!("Part 2: {}", part2);
+    part2
 }
 
 fn parse(file: String) -> Vec<Vec<Vec<char>>> {
