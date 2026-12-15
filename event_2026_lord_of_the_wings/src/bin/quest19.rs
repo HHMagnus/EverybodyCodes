@@ -11,6 +11,53 @@ fn main() {
     let grids = parse(file);
     let part2 = part2(&grids);
     println!("Part 2: {}", part2);
+
+    let file = read_to_string("input/quest19/input3.txt").unwrap();
+    let grid = file.lines().flat_map(|line|
+        line.chars())
+        .collect::<Vec<_>>();
+    let part3 = part3(grid);
+    println!("Part 3: {}", part3);
+}
+
+fn part3(grid: Vec<char>) -> usize {
+    let mut cs = 0;
+    let mut ms = 0;
+    let mut ys = 0;
+    let mut ks = 0;
+    for c in grid {
+        match c {
+            'C' => cs += 1,
+            'M' => ms += 1,
+            'Y' => ys += 1,
+            'K' => ks += 1,
+            x => panic!("Unexpected char: {}", x),
+        }
+    }
+
+    let sum = cs + ms + ys;
+    let third = sum / 3;
+    if ks > third {
+        let half = (cs + ms + ys) / 2;
+        let other_half = if sum % 2 == 0 {
+            half
+        } else {
+            half + 1
+        };
+        half * other_half * ks
+    } else {
+        let second_third = if sum % 3 != 0 {
+            third + 1
+        } else {
+            third
+        };
+        let third_third = if sum % 3 == 2 {
+            third + 1
+        } else {
+            third
+        };
+        third * second_third * third_third
+    }
 }
 
 fn part2(grids: &Vec<Vec<Vec<char>>>) -> usize {
