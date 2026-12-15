@@ -8,6 +8,51 @@ fn main() {
         .collect::<Vec<_>>();
     let part1 = part1(matrix);
     println!("Part 1: {}", part1);
+
+    let file = read_to_string("input/quest17/input2.txt").unwrap();
+    let matrix = file.lines()
+        .map(|line| line.chars().collect::<Vec<_>>())
+        .collect::<Vec<_>>();
+    let part2 = edge_len((0, 0), &matrix, &mut BTreeSet::new());
+    println!("Part 2: {}", part2);
+}
+
+fn edge_len((x, y): (usize, usize), matrix: &Vec<Vec<char>>, visited: &mut BTreeSet<(usize, usize)>) -> i32 {
+    if matrix[y][x] == '.' { return 1; }
+
+    if !visited.insert((x, y)) {
+        return 0;
+    }
+
+    let mut curr = 0;
+
+    if x > 0 {
+        curr += edge_len((x - 1, y), matrix, visited);
+    } else {
+        curr += 1;
+    }
+
+    if y > 0 {
+        curr += edge_len((x, y - 1), matrix, visited);
+    } else {
+        curr += 1;
+    }
+
+    let max_x = matrix[y].len() - 1;
+    if x < max_x {
+        curr += edge_len((x + 1, y), matrix, visited);
+    } else {
+        curr += 1;
+    }
+
+    let max_y = matrix.len() - 1;
+    if y < max_y {
+        curr += edge_len((x, y + 1), matrix, visited);
+    } else {
+        curr += 1;
+    }
+
+    curr
 }
 
 fn part1(matrix: Vec<Vec<char>>) -> i32 {
