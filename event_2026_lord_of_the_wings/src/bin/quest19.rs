@@ -9,7 +9,7 @@ fn main() {
 
     let file = read_to_string("input/quest19/input2.txt").unwrap();
     let grids = parse(file);
-    let mut part2 = usize::MAX;
+    let mut part2 = usize::MIN;
     let colors = vec!['M','C','Y','K'];
     for i in 1..=colors.len() {
         for j in 1..=colors.len() {
@@ -21,14 +21,14 @@ fn main() {
                     let mapper = |id: char| {
                         let id = id.to_digit(10).unwrap() as usize;
                         match id {
-                            _ if id == i => colors[i-1],
-                            _ if id == j => colors[j-1],
-                            _ if id == k => colors[k-1],
-                            _ if id == f => colors[f-1],
+                            1 => colors[i-1],
+                            2 => colors[j-1],
+                            3 => colors[k-1],
+                            4 => colors[f-1],
                             x => panic!("Unexpected id: {}", x),
                         }
                     };
-                    part2 = part2.min(solve(&grids, mapper));
+                    part2 = part2.max(solve(&grids, mapper));
                 }
             }
         }
