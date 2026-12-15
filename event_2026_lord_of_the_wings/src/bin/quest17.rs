@@ -6,7 +6,11 @@ fn main() {
     let matrix = file.lines()
         .map(|line| line.chars().collect::<Vec<_>>())
         .collect::<Vec<_>>();
+    let part1 = part1(matrix);
+    println!("Part 1: {}", part1);
+}
 
+fn part1(matrix: Vec<Vec<char>>) -> i32 {
     let mut visited = BTreeSet::new();
     let mut queue = VecDeque::new();
     queue.push_front(((0, 0), 0));
@@ -16,8 +20,7 @@ fn main() {
 
     while let Some(((x, y), len)) = queue.pop_front() {
         if x == max_x && y == max_y {
-            println!("Part 1: {}", len);
-            break;
+            return len;
         }
         if matrix[y][x] == '.' {
             continue;
@@ -42,4 +45,6 @@ fn main() {
             queue.push_back(((x, y + 1), len + 1));
         }
     }
+
+    panic!("No solution found!")
 }
