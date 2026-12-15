@@ -33,15 +33,18 @@ fn solve(parsed: Vec<(u64, u64, u64)>) -> u64 {
     let mut result = parsed.iter().map(|(_, y, width)| y * width).sum::<u64>();
     for i in 0..parsed.len() {
         let x1 = parsed[i];
-        'y: for y in 0..x1.1 {
-            let height = x1.1 - y;
+        let mut height = 0;
+        'y: while height < x1.1 {
             for i in i + 1..parsed.len() {
                 let x2 = parsed[i];
-                if x2.1 >= height {
-                    result += x2.0 - x1.0 - x1.2;
+                if x2.1 > height {
+                    let remaining = (x1.1 - height).min(x2.1 - height);
+                    result += (x2.0 - x1.0 - x1.2) * remaining;
+                    height += remaining;
                     continue 'y;
                 }
             }
+            break 'y;
         }
     }
     result
